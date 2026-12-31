@@ -2861,39 +2861,163 @@
         'match': '(@xlink)\\s+(.+)\\s*$'
       }
       {
-        # Tags followed by a type expression
-        # -  @<tag> type
-        'begin': '(@(?:global|param|property(-(read|write))?|return|throws|var))\\s+(?=[?A-Za-z_\\x{7f}-\\x{10ffff}\\\\]|\\()'
+        # Tags followed by a type expression and an optional variable name
+        # -  @<tag> type [$name]
+        'begin': '(@(?:(?:phpstan|psalm)-)?(?:global|param-out|param|property(?:-(?:read|write))?|return|throws|var|assert(?:-if-(?:true|false))?|self-out|this-out|mixin|extends|implements|use|template-(?:extends|implements|use)|require-(?:extends|implements)))\\s+(?=[?!A-Za-z_\\x{7f}-\\x{10ffff}\\\\(\'"]|-?\\d|\\$this\\b)'
         'beginCaptures':
           '1':
             'name': 'keyword.other.phpdoc.php'
-        'end': '(?=\\s|\\*/)'
+        'end': '(?=\\*/)|(?=\\s)(?!\\s*[|&]\\s*[^\\s$&.*])(?:\\s+(?:(&)\\s*)?(\\.\\.\\.)?((\\$)[a-zA-Z_\\x{7f}-\\x{10ffff}][a-zA-Z0-9_\\x{7f}-\\x{10ffff}]*))?'
+        'endCaptures':
+          '1':
+            'name': 'storage.modifier.reference.php'
+          '2':
+            'name': 'keyword.operator.variadic.php'
+          '3':
+            'name': 'variable.other.php'
+          '4':
+            'name': 'punctuation.definition.variable.php'
         'contentName': 'meta.other.type.phpdoc.php'
         'patterns': [
           {
-            'include': '#php_doc_types_array_multiple'
-          }
-          {
-            'include': '#php_doc_types_array_single'
-          }
-          {
             'include': '#php_doc_types'
-          }
-          {
-            'match': '[|&]'
-            'name': 'punctuation.separator.delimiter.php'
           }
         ]
       }
       {
-        'match': '''(?x)
-          @
-          (
-            api|abstract|author|category|copyright|example|global|inherit[Dd]oc|internal|
-            license|link|method|property(-(read|write))?|package|param|return|see|since|source|
-            static|subpackage|throws|todo|var|version|uses|deprecated|final|ignore
-          )\\b
-        '''
+        # Tags followed by a variable name only
+        # -  @<tag> $name
+        'match': '(@(?:(?:phpstan|psalm)-)?(?:param-out|param|property(?:-(?:read|write))?|var|assert(?:-if-(?:true|false))?))\\s+(?:(&)\\s*)?(\\.\\.\\.)?((\\$)[a-zA-Z_\\x{7f}-\\x{10ffff}][a-zA-Z0-9_\\x{7f}-\\x{10ffff}]*)'
+        'captures':
+          '1':
+            'name': 'keyword.other.phpdoc.php'
+          '2':
+            'name': 'storage.modifier.reference.php'
+          '3':
+            'name': 'keyword.operator.variadic.php'
+          '4':
+            'name': 'variable.other.php'
+          '5':
+            'name': 'punctuation.definition.variable.php'
+      }
+      {
+        # Template with a bound
+        # -  @template T of Type
+        'begin': '(@(?:(?:phpstan|psalm)-)?template(?:-(?:covariant|contravariant))?)\\s+([a-zA-Z_\\x{7f}-\\x{10ffff}][a-zA-Z0-9_\\x{7f}-\\x{10ffff}]*)\\s+(of|as)\\s+(?=[^\\s*])'
+        'beginCaptures':
+          '1':
+            'name': 'keyword.other.phpdoc.php'
+          '2':
+            'name': 'entity.name.type.php'
+          '3':
+            'name': 'storage.modifier.php'
+        'end': '(?=\\*/)|(?=\\s)(?!\\s*[|&]\\s*[^\\s$&.*])'
+        'contentName': 'meta.other.type.phpdoc.php'
+        'patterns': [
+          {
+            'include': '#php_doc_types'
+          }
+        ]
+      }
+      {
+        # Template without a bound
+        # -  @template T
+        'match': '(@(?:(?:phpstan|psalm)-)?template(?:-(?:covariant|contravariant))?)\\s+([a-zA-Z_\\x{7f}-\\x{10ffff}][a-zA-Z0-9_\\x{7f}-\\x{10ffff}]*)'
+        'captures':
+          '1':
+            'name': 'keyword.other.phpdoc.php'
+          '2':
+            'name': 'entity.name.type.php'
+      }
+      {
+        # Type alias
+        # -  @phpstan-type Name Type
+        # -  @phpstan-type Name = Type
+        'begin': '(@(?:phpstan|psalm)-type)\\s+([a-zA-Z_\\x{7f}-\\x{10ffff}][a-zA-Z0-9_\\x{7f}-\\x{10ffff}]*)(?:\\s*(=)\\s*|\\s+)(?=[^\\s*])'
+        'beginCaptures':
+          '1':
+            'name': 'keyword.other.phpdoc.php'
+          '2':
+            'name': 'entity.name.type.php'
+          '3':
+            'name': 'keyword.operator.assignment.php'
+        'end': '(?=\\*/)|(?=\\s)(?!\\s*[|&]\\s*[^\\s$&.*])'
+        'contentName': 'meta.other.type.phpdoc.php'
+        'patterns': [
+          {
+            'include': '#php_doc_types'
+          }
+        ]
+      }
+      {
+        # Type alias import
+        # -  @phpstan-import-type Name from Class [as Alias]
+        'match': '(@(?:phpstan|psalm)-import-type)\\s+([a-zA-Z_\\x{7f}-\\x{10ffff}][a-zA-Z0-9_\\x{7f}-\\x{10ffff}]*)\\s+(from)\\s+(\\\\?[a-zA-Z_\\x{7f}-\\x{10ffff}][a-zA-Z0-9_\\x{7f}-\\x{10ffff}]*(?:\\\\[a-zA-Z_\\x{7f}-\\x{10ffff}][a-zA-Z0-9_\\x{7f}-\\x{10ffff}]*)*)(?:\\s+(as)\\s+([a-zA-Z_\\x{7f}-\\x{10ffff}][a-zA-Z0-9_\\x{7f}-\\x{10ffff}]*))?'
+        'captures':
+          '1':
+            'name': 'keyword.other.phpdoc.php'
+          '2':
+            'name': 'entity.name.type.php'
+          '3':
+            'name': 'storage.modifier.php'
+          '4':
+            'patterns': [
+              {
+                'include': '#class-name'
+              }
+            ]
+          '5':
+            'name': 'storage.modifier.php'
+          '6':
+            'name': 'entity.name.type.php'
+      }
+      {
+        # Method signature; the description after the parameters stays plain
+        # -  @method [static] [Type] name(Type $param = default)
+        'begin': '(@(?:(?:phpstan|psalm)-)?method)(?:\\s+(static))?(?=\\s)'
+        'beginCaptures':
+          '1':
+            'name': 'keyword.other.phpdoc.php'
+          '2':
+            'name': 'storage.modifier.php'
+        'end': '$|(?=\\*/)'
+        'patterns': [
+          {
+            'include': '#php_doc_types_callable'
+          }
+          {
+            'match': '([a-zA-Z_\\x{7f}-\\x{10ffff}][a-zA-Z0-9_\\x{7f}-\\x{10ffff}]*)(?=\\()'
+            'captures':
+              '1':
+                'name': 'entity.name.function.php'
+          }
+          {
+            'begin': '(?<=[\\w])\\('
+            'beginCaptures':
+              '0':
+                'name': 'punctuation.definition.parameters.begin.bracket.round.php'
+            'end': '(\\))(.*?(?=\\*/|$))|(?=\\*/)'
+            'endCaptures':
+              '1':
+                'name': 'punctuation.definition.parameters.end.bracket.round.php'
+            'patterns': [
+              {
+                'match': '='
+                'name': 'keyword.operator.assignment.php'
+              }
+              {
+                'include': '#php_doc_types'
+              }
+            ]
+          }
+          {
+            'include': '#php_doc_types'
+          }
+        ]
+      }
+      {
+        # Any other tag, not inside words or e-mail addresses
+        'match': '(?<![\\w@.-])@[a-zA-Z][a-zA-Z0-9_-]*'
         'name': 'keyword.other.phpdoc.php'
       }
       {
@@ -2905,31 +3029,105 @@
       }
     ]
   'php_doc_types':
-    'match': '(?i)\\??[a-z0-9_\\x{7f}-\\x{10ffff}\\\\]+([|&]\\??[a-z0-9_\\x{7f}-\\x{10ffff}\\\\]+)*'
-    'captures':
-      '0':
-        'patterns': [
-          {
-            'match': '\\?'
-            'name': 'keyword.operator.nullable-type.php'
-          }
-          {
-            'match': '''(?x)\\b
-              (string|integer|int|boolean|bool|float|double|object|mixed
-              |array|resource|void|null|callback|false|true|self|static)\\b
-            '''
-            'name': 'keyword.other.type.php'
-          }
-          {
-            'include': '#class-name'
-          }
-          {
-            'match': '[|&]'
+    # PHPDoc type expression (phpDocumentor, PHPStan and Psalm syntax)
+    'patterns': [
+      {
+        # Leading asterisk of a line inside a multi-line type
+        'match': '^\\s*\\*(?!/)'
+      }
+      {
+        'match': '(\')((?:[^\'\\\\]|\\\\.)*)(\')'
+        'captures':
+          '1':
+            'name': 'punctuation.definition.string.begin.php'
+          '3':
+            'name': 'punctuation.definition.string.end.php'
+        'name': 'string.quoted.single.php'
+      }
+      {
+        'match': '(")((?:[^"\\\\]|\\\\.)*)(")'
+        'captures':
+          '1':
+            'name': 'punctuation.definition.string.begin.php'
+          '3':
+            'name': 'punctuation.definition.string.end.php'
+        'name': 'string.quoted.double.php'
+      }
+      {
+        'match': '(?<![\\w$\\\\.-])-?[0-9][0-9_]*(?:\\.[0-9]+)?(?![\\w.])'
+        'name': 'constant.numeric.decimal.php'
+      }
+      {
+        'match': '(\\$)this\\b'
+        'captures':
+          '1':
+            'name': 'punctuation.definition.variable.php'
+        'name': 'variable.language.this.php'
+      }
+      {
+        'match': '(\\$)[a-zA-Z_\\x{7f}-\\x{10ffff}][a-zA-Z0-9_\\x{7f}-\\x{10ffff}]*'
+        'captures':
+          '1':
+            'name': 'punctuation.definition.variable.php'
+        'name': 'variable.other.php'
+      }
+      {
+        'include': '#php_doc_types_shape'
+      }
+      {
+        'include': '#php_doc_types_callable'
+      }
+      {
+        'include': '#php_doc_types_generic'
+      }
+      {
+        'include': '#php_doc_types_array_multiple'
+      }
+      {
+        'match': '\\[\\]'
+        'name': 'keyword.other.array.phpdoc.php'
+      }
+      {
+        'include': '#php_doc_types_offset'
+      }
+      {
+        'match': '\\?(?=[\\w\\\\(])'
+        'name': 'keyword.operator.nullable-type.php'
+      }
+      {
+        'match': '!(?=[\\w\\\\(])'
+        'name': 'keyword.operator.logical.php'
+      }
+      {
+        'match': '\\s*([|&])\\s*'
+        'captures':
+          '1':
             'name': 'punctuation.separator.delimiter.php'
-          }
-        ]
+      }
+      {
+        # Class constants: Foo::BAR, Foo::BAR_*, Foo::*
+        'match': '(?<=[\\w])(::)(\\*|[a-zA-Z_\\x{7f}-\\x{10ffff}][a-zA-Z0-9_\\x{7f}-\\x{10ffff}]*\\*?)'
+        'captures':
+          '1':
+            'name': 'keyword.operator.class.php'
+          '2':
+            'name': 'constant.other.class.php'
+      }
+      {
+        'match': '\\.\\.\\.'
+        'name': 'keyword.operator.variadic.php'
+      }
+      {
+        'match': ','
+        'name': 'punctuation.separator.delimiter.php'
+      }
+      {
+        'include': '#php_doc_types_name'
+      }
+    ]
   'php_doc_types_array_multiple':
-    # Multiple types array: (int|string|(int|string)[])[]
+    # Grouped types: (int|string)[], (Closure(): void)|null
+    # Conditional types: ($x is int ? A : B)
     'begin': '\\('
     'beginCaptures':
       '0':
@@ -2942,31 +3140,141 @@
         'name': 'keyword.other.array.phpdoc.php'
     'patterns': [
       {
-        'include': '#php_doc_types_array_multiple'
+        'match': '(?<![\\w$-])is(?:\\s+not)?(?![\\w-])'
+        'name': 'keyword.operator.type.php'
       }
       {
-        'include': '#php_doc_types_array_single'
+        'match': '\\?(?=\\s)|(?<=\\s):(?=\\s)'
+        'name': 'keyword.operator.ternary.php'
       }
       {
         'include': '#php_doc_types'
       }
-      {
-        'match': '[|&]'
-        'name': 'punctuation.separator.delimiter.php'
-      }
     ]
-  'php_doc_types_array_single':
-    # Singular type array: int[]
-    'match': '(?i)([a-z0-9_\\x{7f}-\\x{10ffff}\\\\]+)(\\[\\])'
-    'captures':
+  'php_doc_types_callable':
+    # Callable signatures: callable(int): void, Closure(Foo $x, int ...$rest): bool
+    # The return type colon is part of the end, so "callable(int) : void" stays one type
+    'begin': '(?<![\\w\\\\-])(?:(\\\\?Closure)|(callable|pure-callable|pure-Closure))(\\()'
+    'beginCaptures':
       '1':
         'patterns': [
           {
-            'include': '#php_doc_types'
+            'include': '#class-name'
           }
         ]
       '2':
-        'name': 'keyword.other.array.phpdoc.php'
+        'name': 'keyword.other.type.php'
+      '3':
+        'name': 'punctuation.definition.parameters.begin.bracket.round.php'
+    'end': '(\\))(?:\\s*(:)\\s*)?|(?=\\*/)'
+    'endCaptures':
+      '1':
+        'name': 'punctuation.definition.parameters.end.bracket.round.php'
+      '2':
+        'name': 'keyword.operator.return-value.php'
+    'patterns': [
+      {
+        'match': '&(?=\\s*(?:\\.\\.\\.)?\\$)'
+        'name': 'storage.modifier.reference.php'
+      }
+      {
+        # Optional parameter: callable(int=): void
+        'match': '=(?=\\s*[,)])'
+        'name': 'keyword.operator.optional.phpdoc.php'
+      }
+      {
+        'include': '#php_doc_types'
+      }
+    ]
+  'php_doc_types_generic':
+    # Generic types: list<T>, array<int, string>, Collection<int, Foo>, class-string<T>, int<0, max>
+    'begin': '(?<![\\w\\\\$-])(\\\\?[a-zA-Z_\\x{7f}-\\x{10ffff}][\\w\\\\-]*)(<)'
+    'beginCaptures':
+      '1':
+        'patterns': [
+          {
+            'include': '#php_doc_types_name'
+          }
+        ]
+      '2':
+        'name': 'punctuation.definition.type.begin.bracket.angle.phpdoc.php'
+    'end': '(>)|(?=\\*/)'
+    'endCaptures':
+      '1':
+        'name': 'punctuation.definition.type.end.bracket.angle.phpdoc.php'
+    'patterns': [
+      {
+        # Integer range bounds: int<min, max>
+        'match': '(?<![\\w\\\\$-])(?:min|max)(?![\\w\\\\-])'
+        'name': 'keyword.other.type.php'
+      }
+      {
+        'include': '#php_doc_types'
+      }
+    ]
+  'php_doc_types_name':
+    'patterns': [
+      {
+        'match': '(?<![\\w\\\\$-])(?:array|bool|boolean|callable|callback|double|false|float|int|integer|iterable|list|mixed|never|null|numeric|object|parent|resource|scalar|self|static|string|true|void)(?![\\w\\\\-])'
+        'name': 'keyword.other.type.php'
+      }
+      {
+        # Hyphenated PHPStan/Psalm types (class-string, non-empty-string, positive-int, ...): a class name cannot contain "-"
+        'match': '(?<![\\w\\\\$-])[a-z][a-z0-9]*(?:-[a-z0-9]+)+(?![\\w\\\\-])'
+        'name': 'keyword.other.type.php'
+      }
+      {
+        'include': '#class-name'
+      }
+    ]
+  'php_doc_types_offset':
+    # Offset access: T['key'], T[K]
+    'begin': '\\[(?!\\])'
+    'beginCaptures':
+      '0':
+        'name': 'punctuation.definition.type.begin.bracket.square.phpdoc.php'
+    'end': '(\\])|(?=\\*/)'
+    'endCaptures':
+      '1':
+        'name': 'punctuation.definition.type.end.bracket.square.phpdoc.php'
+    'patterns': [
+      {
+        'include': '#php_doc_types'
+      }
+    ]
+  'php_doc_types_shape':
+    # Array shapes: array{key: int, 'quoted'?: string, 0: bool, ...}, list{int, string}, object{id: int}
+    'begin': '(?<![\\w\\\\-])(array|list|non-empty-array|non-empty-list|object)(\\{)'
+    'beginCaptures':
+      '1':
+        'name': 'keyword.other.type.php'
+      '2':
+        'name': 'punctuation.definition.type.begin.bracket.curly.phpdoc.php'
+    'end': '(\\})|(?=\\*/)'
+    'endCaptures':
+      '1':
+        'name': 'punctuation.definition.type.end.bracket.curly.phpdoc.php'
+    'patterns': [
+      {
+        'match': '(?:([a-zA-Z_\\x{7f}-\\x{10ffff}][a-zA-Z0-9_\\x{7f}-\\x{10ffff}]*)|(\'(?:[^\'\\\\]|\\\\.)*\')|("(?:[^"\\\\]|\\\\.)*")|(-?[0-9]+))\\s*(\\?)?\\s*(:)(?!:)'
+        'captures':
+          '1':
+            'name': 'variable.other.property.php'
+          '2':
+            'name': 'string.quoted.single.php'
+          '3':
+            'name': 'string.quoted.double.php'
+          '4':
+            'name': 'constant.numeric.decimal.php'
+          '5':
+            'name': 'keyword.operator.optional.phpdoc.php'
+          '6':
+            'name': 'punctuation.separator.key-value.phpdoc.php'
+      }
+      {
+        'include': '#php_doc_types'
+      }
+    ]
   'regex-double-quoted':
     'begin': '"/(?=(\\\\.|[^"/])++/[imsxeADSUXu]*")'
     'beginCaptures':
